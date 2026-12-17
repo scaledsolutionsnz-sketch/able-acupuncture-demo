@@ -1,0 +1,4 @@
+_build/
+.env*
+.vercel
+.DS_Store
