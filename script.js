@@ -1,17 +1,19 @@
 (function(){
 var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var hasIO='IntersectionObserver' in window;
 
 // Mobile menu
 var burger=document.getElementById('burger'),links=document.getElementById('navLinks');
+function closeMenu(){links.classList.remove('open');burger.setAttribute('aria-expanded','false');burger.setAttribute('aria-label','Open menu');}
 if(burger&&links){
   burger.addEventListener('click',function(){var o=links.classList.toggle('open');burger.setAttribute('aria-expanded',o);burger.setAttribute('aria-label',o?'Close menu':'Open menu');});
-  links.querySelectorAll('a').forEach(function(a){a.addEventListener('click',function(){links.classList.remove('open');burger.setAttribute('aria-expanded','false');burger.setAttribute('aria-label','Open menu');});});
-  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&links.classList.contains('open')){links.classList.remove('open');burger.setAttribute('aria-expanded','false');burger.setAttribute('aria-label','Open menu');burger.focus();}});
+  links.querySelectorAll('a').forEach(function(a){a.addEventListener('click',closeMenu);});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&links.classList.contains('open')){closeMenu();burger.focus();}});
 }
 
 // Nav shadow once the page has scrolled (observer, no scroll listener)
 var nav=document.getElementById('nav'),sentinel=document.getElementById('top-sentinel');
-if(nav&&sentinel&&'IntersectionObserver' in window){
+if(nav&&sentinel&&hasIO){
   new IntersectionObserver(function(e){nav.classList.toggle('scrolled',!e[0].isIntersecting);}).observe(sentinel);
 }
 
@@ -35,39 +37,39 @@ if(slides.length>1){
   document.addEventListener('visibilitychange',function(){if(document.hidden)stop();else if(!paused)start();});
 }else if(toggle){toggle.hidden=true;}
 
-// Count-up stats
-function countUp(el){
-  var end=parseFloat(el.getAttribute('data-count')),dec=+(el.getAttribute('data-decimals')||0),suf=el.getAttribute('data-suffix')||'';
-  if(reduce){el.textContent=end.toFixed(dec)+suf;return;}
-  var t0=null,dur=1400;
-  function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/dur,1),e=1-Math.pow(1-p,3);el.textContent=(end*e).toFixed(dec)+suf;if(p<1)requestAnimationFrame(step);}
-  requestAnimationFrame(step);
+// Highlight the current section in the page menu and the top nav
+var spyLinks=[].slice.call(document.querySelectorAll('.toc a, .nav-links a'));
+function setCurrent(id){
+  spyLinks.forEach(function(a){if(a.getAttribute('href')==='#'+id)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
+}
+if(hasIO&&spyLinks.length){
+  var ids=['home'];
+  spyLinks.forEach(function(a){var id=a.getAttribute('href').slice(1);if(ids.indexOf(id)<0)ids.push(id);});
+  var spy=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){if(en.isIntersecting)setCurrent(en.target.id);});
+  },{rootMargin:'-30% 0px -65% 0px'});
+  ids.forEach(function(id){var el=document.getElementById(id);if(el)spy.observe(el);});
 }
 
-// Pop-in reveals
+// Gentle reveals
 var pops=document.querySelectorAll('.pop');
-if('IntersectionObserver' in window&&!reduce){
+if(hasIO&&!reduce){
   var io=new IntersectionObserver(function(entries){
-    entries.forEach(function(en){
-      if(!en.isIntersecting)return;
-      en.target.classList.add('in');
-      en.target.querySelectorAll('[data-count]').forEach(countUp);
-      io.unobserve(en.target);
-    });
-  },{threshold:.15,rootMargin:'0px 0px -40px 0px'});
+    entries.forEach(function(en){if(!en.isIntersecting)return;en.target.classList.add('in');io.unobserve(en.target);});
+  },{threshold:.12,rootMargin:'0px 0px -40px 0px'});
   pops.forEach(function(p){io.observe(p);});
 }else{
   pops.forEach(function(p){p.classList.add('in');});
-  document.querySelectorAll('[data-count]').forEach(countUp);
 }
 
-// Gmail compose links (address built here, never written in the HTML)
+// Gmail compose links and email text (address built here, never written in the HTML)
+var addr='mail'+'@'+'ableacupuncture.co.nz';
 document.querySelectorAll('a[data-gmail]').forEach(function(a){
   var to=a.getAttribute('data-user')+'@'+a.getAttribute('data-domain');
   a.href='https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(to)+'&su='+(a.getAttribute('data-su')||'')+'&body='+(a.getAttribute('data-body')||'');
   a.target='_blank';a.rel='noopener';
 });
-var et=document.getElementById('emailText');if(et)et.textContent='mail'+'@'+'ableacupuncture.co.nz';
+document.querySelectorAll('[data-email-text]').forEach(function(el){el.textContent=addr;});
 
 var y=document.getElementById('year');if(y)y.textContent=new Date().getFullYear();
 })();
