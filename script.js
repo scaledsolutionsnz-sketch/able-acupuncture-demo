@@ -9,10 +9,11 @@ if(burger&&links){
   document.addEventListener('keydown',function(e){if(e.key==='Escape'&&links.classList.contains('open')){links.classList.remove('open');burger.setAttribute('aria-expanded','false');burger.setAttribute('aria-label','Open menu');burger.focus();}});
 }
 
-// Nav shadow on scroll
-var nav=document.getElementById('nav');
-function onScroll(){if(nav)nav.classList.toggle('scrolled',window.scrollY>10);}
-addEventListener('scroll',onScroll,{passive:true});onScroll();
+// Nav shadow once the page has scrolled (observer, no scroll listener)
+var nav=document.getElementById('nav'),sentinel=document.getElementById('top-sentinel');
+if(nav&&sentinel&&'IntersectionObserver' in window){
+  new IntersectionObserver(function(e){nav.classList.toggle('scrolled',!e[0].isIntersecting);}).observe(sentinel);
+}
 
 // Hero crossfade with pause / play
 var slides=document.querySelectorAll('#heroSlides img'),dots=document.querySelectorAll('#dots span'),toggle=document.getElementById('slideToggle'),cur=0,timer=null,paused=false;
@@ -58,17 +59,6 @@ if('IntersectionObserver' in window&&!reduce){
 }else{
   pops.forEach(function(p){p.classList.add('in');});
   document.querySelectorAll('[data-count]').forEach(countUp);
-}
-
-// Gentle lift + tilt on cards (mouse only)
-if(!reduce&&window.matchMedia('(hover: hover) and (pointer: fine)').matches){
-  document.querySelectorAll('.tilt').forEach(function(card){
-    card.addEventListener('pointermove',function(e){
-      var r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
-      card.style.transform='perspective(900px) translateY(-6px) rotateX('+(-y*5)+'deg) rotateY('+(x*5)+'deg)';
-    });
-    card.addEventListener('pointerleave',function(){card.style.transform='';});
-  });
 }
 
 // Gmail compose links (address built here, never written in the HTML)
